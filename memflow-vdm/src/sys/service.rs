@@ -1,5 +1,7 @@
+use std::ffi::CStr;
+
 use windows::Win32::System::Services::*;
-use windows::core::Result;
+use windows::core::{PCSTR, Result};
 
 /// The current state of a Windows service.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -54,6 +56,25 @@ impl Service {
         }
 
         unsafe { StartServiceA(self.handle, None) }
+    }
+
+    /// Points the service at a different binary, leaving every other setting unchanged.
+    pub fn set_binary_path(&self, path: &CStr) -> Result<()> {
+        unsafe {
+            ChangeServiceConfigA(
+                self.handle,
+                ENUM_SERVICE_TYPE(SERVICE_NO_CHANGE),
+                SERVICE_START_TYPE(SERVICE_NO_CHANGE),
+                SERVICE_ERROR(SERVICE_NO_CHANGE),
+                PCSTR(path.as_ptr() as _),
+                None,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
+        }
     }
 
     /// Stops the service by sending a stop control signal.

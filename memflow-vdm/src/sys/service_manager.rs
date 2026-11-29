@@ -1,4 +1,5 @@
 use std::ffi::CString;
+use std::io;
 use std::path::Path;
 
 use windows::Win32::Foundation::ERROR_SERVICE_EXISTS;
@@ -29,12 +30,21 @@ impl ServiceManager {
 
     /// Creates a new kernel driver service with the given name and driver path.
     ///
-    /// If the service already exists, it will be opened instead.
+    /// If the service already exists, it will be opened instead and pointed at the given driver
+    /// path, so a moved driver file does not leave the service referring to a stale one.
     ///
     /// # Panics
     ///
     /// Panics if the driver path is not valid UTF-8.
     pub fn create_service(&self, name: &str, path: &Path) -> Result<Service> {
+        if !path.is_file() {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("driver file \"{}\" does not exist", path.display()),
+            )
+            .into());
+        }
+
         let service_name = CString::new(name)?;
         let driver_path = CString::new(path.to_str().unwrap())?;
 
@@ -61,7 +71,11 @@ impl ServiceManager {
             Err(err) => {
                 // Open the service if it already exists.
                 if err.code() == ERROR_SERVICE_EXISTS.to_hresult() {
-                    return self.open_service(name);
+                    let service = self.open_service(name)?;
+
+                    service.set_binary_path(&driver_path)?;
+
+                    return Ok(service);
                 }
 
                 Err(err.into())

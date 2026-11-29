@@ -1,5 +1,3 @@
-use std::env;
-
 use darling::FromDeriveInput;
 
 use proc_macro::TokenStream;
@@ -86,24 +84,24 @@ pub fn derive_vdm_driver(input: TokenStream) -> TokenStream {
             let service_name = if use_env_vars {
                 let env_key = format!("{}_SERVICE_NAME", conn_name.to_uppercase());
 
-                env::var(env_key).unwrap_or(service_name)
+                quote! {
+                    ::std::env::var(#env_key).unwrap_or_else(|_| #service_name.to_owned())
+                }
             } else {
-                service_name
+                quote! { #service_name.to_owned() }
             };
 
-            let driver_path = driver_path
-                .map(|path| {
-                    let path = if use_env_vars {
-                        let env_key = format!("{}_DRIVER_PATH", conn_name.to_uppercase());
+            let driver_path = match driver_path {
+                Some(path) if use_env_vars => {
+                    let env_key = format!("{}_DRIVER_PATH", conn_name.to_uppercase());
 
-                        env::var(env_key).unwrap_or(path)
-                    } else {
-                        path
-                    };
-
-                    quote! { Some(#path) }
-                })
-                .unwrap_or(quote! { None });
+                    quote! {
+                        Some(::std::env::var(#env_key).unwrap_or_else(|_| #path.to_owned()))
+                    }
+                }
+                Some(path) => quote! { Some(#path.to_owned()) },
+                None => quote! { None::<String> },
+            };
 
             quote! {
                 ::memflow_vdm::VdmConnectorBuilder::new()
