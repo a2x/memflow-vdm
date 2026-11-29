@@ -11,6 +11,6 @@ license = "MIT"
 proc-macro = true
 
 [dependencies]
-darling = "0.20"
+darling = "0.24"
 quote = "1.0"
-syn = { version = "2.0", features = ["full"] }
+syn = { version = "3.0", features = ["full"] }

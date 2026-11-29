@@ -11,8 +11,8 @@ license = "MIT"
 memflow = "0.2"
 memflow-vdm-derive = { path = "../memflow-vdm-derive" }
 thiserror = "2.0"
-winreg = "0.55"
+winreg = "0.56"
 
 [dependencies.windows]
-version = "0.61"
+version = "0.62"
 features = ["Win32_Security", "Win32_System_Services"]
